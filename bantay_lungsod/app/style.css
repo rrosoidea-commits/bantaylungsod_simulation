@@ -394,3 +394,38 @@ details.more .morebody{margin-top:12px}
 .hq:hover::after,.hq:focus::after,.tipd:hover::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:280px;white-space:normal;background:var(--deep);color:var(--ink);border:2px solid var(--edge);border-radius:10px;padding:9px 11px;font:600 12px/1.4 Nunito;letter-spacing:0;text-transform:none;z-index:40;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .tipd{position:relative;cursor:help}
 .kpi small .hq{vertical-align:0}
+/* ---------- setup in four steps ---------- */
+.ssetup{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--gap,18px);align-items:start}
+.ssetup [hidden]{display:none!important}
+.ssteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:var(--gap,14px)}
+.sstep{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:2px solid var(--edge);background:var(--panel2);color:var(--ink);text-align:left;min-width:0}
+.sstep>span:last-child{min-width:0}.sstep b{font:400 17px "Lilita One";display:block;line-height:1.1}.sstep small{font-size:11.5px;font-weight:700;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sstep .n{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 15px "Lilita One";background:var(--deep);color:var(--mute);flex:none;border:2px solid var(--edge)}
+.sstep.on{border-color:var(--sun);background:var(--panel)}.sstep.on .n{background:var(--sun);color:var(--sunink);border-color:var(--sun)}
+.smain>.panel{padding:var(--pad,20px)}
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vgrid .vcard{margin:0}
+.sdet{grid-column:auto;margin-top:0;border-top:0;padding-top:0}
+.pcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:6px}
+.meas.mrow{display:grid;grid-template-columns:36px minmax(150px,1.1fr) minmax(120px,1fr) 52px;gap:12px;align-items:center;padding:8px 12px;margin-bottom:8px}
+.meas.mrow .i{width:34px;height:34px}.meas.mrow .mt{min-width:0}.meas.mrow b{font-size:16px}.meas.mrow small{font-size:11.5px;display:block}
+.meas.mrow input[type=range]{margin:0}.meas.mrow output{font:400 18px "Lilita One";color:var(--acc);text-align:right}
+.mopt{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--mute);margin:-4px 0 10px 60px}
+.stest{margin-top:12px;padding-top:12px;border-top:1px dashed var(--edge)}
+.snav{display:flex;justify-content:space-between;margin-top:var(--gap,14px)}
+.ssum{position:sticky;top:0;padding:18px!important}
+.spic{height:130px;border-radius:12px;background:center/cover;border:2px solid var(--edge);margin-bottom:12px}
+.sobj{display:grid;gap:6px;font-size:12.5px;font-weight:700;color:var(--mute);margin:4px 0 14px}.sobj span{display:flex;gap:8px;align-items:center}.sobj svg{color:var(--acc);flex:none}
+.schoice{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:12.5px;margin:10px 0 16px}.schoice dt{color:var(--mute);font-weight:800;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;padding-top:2px}.schoice dd{margin:0;font-weight:700;display:flex;gap:8px;justify-content:space-between;align-items:baseline}.schoice dd a{color:var(--acc);font-size:11.5px;flex:none}
+.sstart{width:100%;font-size:21px;padding:15px}
+#sTime .tcell .eyebrow{color:var(--mute);margin-bottom:6px}
+@media(max-width:1100px){.ssetup{grid-template-columns:1fr}.ssum{position:static}.ssteps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.vgrid,.pcols{grid-template-columns:1fr}.meas.mrow{grid-template-columns:36px 1fr 52px}.meas.mrow input[type=range]{grid-column:2/-1}}
+.smain.xlab{display:flex;flex-direction:column;gap:var(--gap,16px);align-items:stretch}
+/* calmer play screen: compact measure bar, full cards on hover */
+#pCards .mc{height:60px;width:104px;transition:height .15s}
+#pCards .mc .i{display:none}#pCards .mc em{top:6px}
+#pCards:hover .mc,#pCards:focus-within .mc{height:100px}#pCards:hover .mc .i,#pCards:focus-within .mc .i{display:flex}
+/* dashboard: folded charts */
+#dHap.dclosed{display:none}.dsec .btn{font:800 12px Nunito;padding:6px 12px;order:2}.dsec::after{order:1}
+#pCards .mc em{display:none}#pCards:hover .mc em,#pCards:focus-within .mc em{display:flex}
+#occ{max-width:460px}

@@ -37,8 +37,8 @@ function rResults() {
    ${game ? `<div class="panel" style="grid-column:1/-1"><h3>Measures leaderboard</h3><div class="sub" id="lbs">Average share of people infected. Running the standard plans…</div><div id="lb"></div></div>` : ""}
    ${game ? `<div class="panel" style="grid-column:1/-1"><h3>Masks and shields: everyone, or only people who are noticed to be sick?</h3><div class="sub">Sick-only is cheaper and less disruptive, but silent spreaders and people not yet showing symptoms wear nothing</div><div id="c11" class="mute">Running both plans…</div></div>` : ""}
   ${game || rp || mode === "whatif" ? `</div>` : ""}
-  <div class="dsec">What happened</div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr))">
+  <div class="dsec">What happened<button class="btn sm" id="dHapB" data-act="dashFold">${App.dashOpen ? "Hide charts" : "Show all charts"}</button></div>
+  <div class="grid ${App.dashOpen ? "" : "dclosed"}" id="dHap" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr))">
    <div class="panel"><h3>Infectious people over time</h3><div class="sub" id="c1s">% of people infectious each day</div><div id="c1"></div></div>
    ${game || mode === "whatif" ? "" : `<div class="panel"><h3>How lucky were you?</h3><div class="sub" id="c2s">Running replays of your plan with other random seeds…</div><div id="c2"></div></div>`}
    <div class="panel"><h3>Deaths per 100 infected, by age</h3><div class="sub" id="c4s">Your plan, all replays pooled</div><div id="c4"></div></div>
