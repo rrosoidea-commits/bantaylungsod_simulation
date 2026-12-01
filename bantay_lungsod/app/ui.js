@@ -106,7 +106,8 @@ function go(name) { if (location.hash !== "#" + name) location.hash = name; else
 function show(name) {
   if (!$("#" + name) || !$("#" + name).classList.contains("screen")) name = "title"; if ((name === "play" || name === "results") && !App.sim) name = "missions";
   App.screen = name; $$(".screen").forEach(s => s.classList.toggle("on", s.id === name)); if (name !== "play") App.running = false;
-  ({ title: rTitle, missions: rMissions, setup: rSetup, history: rHistory, about: rAbout, results: () => rResults(), lab: () => rLab(), expres: () => rExpRes(), play: () => { View3D.resize(); syncPlay(); } })[name]();
+  ({ title: rTitle, missions: rMissions, setup: rSetup, history: rHistory, about: rAbout, results: () => rResults(), lab: () => rLab(), expres: () => rExpRes(), play: () => { if (Preview.dirty && App.sim) bindView(); View3D.resize(); syncPlay(); } })[name]();
+  if (name !== "title" && name !== "missions" && name !== "setup") Preview.detach();
 }
 window.addEventListener("hashchange", () => show(location.hash.slice(1) || "title"));
 document.addEventListener("click", e => { const t = e.target.closest("[data-go],[data-act]"); if (!t) return; if (t.dataset.go) return go(t.dataset.go); const a = ACT[t.dataset.act]; if (a) a(t, e); });
@@ -140,27 +141,32 @@ function waveTable() { return `<h3 style="margin:14px 0 6px">Wave facts from the
 
 /* ---------- title ---------- */
 function rTitle() { const item = (act, t, s, go) => `<button class="menu ${go ? "go" : ""}" ${act}><span class="mt"><b>${t}</b><span>${s}</span></span><span class="chev">›</span></button>`;
-  $("#title").innerHTML = `<div class="left"><div><span class="pill sky">COVID-19 outbreak simulator</span></div><h1>BANTAY<span>LUNGSOD</span></h1>
+  $("#title").classList.add("vA"); $("#title").innerHTML = `<div id="tShot"></div><div class="tshade"></div>
+   <div class="ttop">${themeBtn()}</div>
+   <div class="left"><div><span class="pill sky">COVID-19 outbreak simulator</span></div><h1>BANTAY<span>LUNGSOD</span></h1>
    <p class="mute tsub">Guard the city. Watch the virus jump from person to person, deploy your measures, and answer for every life.</p>
-   <div class="mgroups">
-    <div class="mgroup"><div class="eyebrow">Play</div><div class="menus">${item('data-act="missions"', "Missions", "Five places in the Philippines, one outbreak each", 1)}${item('data-act="sandbox"', "Sandbox lab", "Free play with every setting")}</div></div>
-    <div class="mgroup"><div class="eyebrow">Analyse</div><div class="menus">${item('data-go="lab"', "Experiments", "Compare measures over many runs, with averages")}${item('data-go="history"', "Historical replay", "Relive a real wave, then ask what-if")}</div></div>
-    <div class="mgroup"><div class="eyebrow">Learn</div><div class="menus">${item('data-go="about"', "About COVID-19", "What it is and how it spreads")}${item('data-act="datasets"', "Built-in datasets", "The real data inside, worldwide")}</div></div></div>
-   <div class="menus-end"></div><div class="row mute tfoot"><button class="btn sm" data-act="settings">${ic("gear", 16)}Settings</button><span>Disease Outbreak Monitoring and Management System</span><span class="sp"></span><span>CS 3110</span></div></div>
-   <div class="art"><div class="arttop">${themeBtn()}</div><div class="shot"><span class="pill white">Live 3D preview · City hall plaza</span></div>
-   <div class="feats"><div><b>5 places</b><span>Plaza, market, jeepney, campus, hospital</span></div><div><b>Every person</b><span>walks, talks and breathes, minute by minute</span></div><div><b>Real data</b><span>Worldwide waves of 2020 to 2022</span></div></div>
-   <button class="datachip" data-act="datasets">${ic("db")}<span>Built-in real data: <b>reported cases and deaths, worldwide</b></span></button></div>`; }
+   <div class="grp"><div class="eyebrow">Play</div><div class="menus2">${item('data-act="missions"', "Missions", "Five places, one outbreak each", 1)}${item('data-act="sandbox"', "Sandbox lab", "Free play with every setting")}</div></div>
+   <div class="grp"><div class="eyebrow">Analyse</div><div class="menus2">${item('data-go="lab"', "Experiments", "Compare measures over many runs, with averages")}${item('data-go="history"', "Historical replay", "Relive a real wave, then ask what-if")}</div></div>
+   <div class="grp"><div class="eyebrow">Learn</div><div class="menus2">${item('data-go="about"', "About COVID-19", "What it is and how it spreads")}${item('data-act="datasets"', "Built-in datasets", "The real data inside, worldwide")}</div></div>
+   <div class="row mute tfoot"><button class="btn sm" data-act="settings">${ic("gear", 16)}Settings</button><span>Disease Outbreak Monitoring and Management System</span><span class="sp"></span><button class="tlink" data-act="aboutUs">About us</button></div></div>
+   <div class="tchips"><div class="tchip"><b>5 places</b><span>Plaza, market, jeepney, campus, hospital</span></div><div class="tchip"><b>Every person</b><span>walks, talks and breathes, minute by minute</span></div><div class="tchip"><b>Real data</b><span>Worldwide waves of 2020 to 2022</span></div>
+   <button class="tchip data" data-act="datasets">${ic("db")}<span>Built-in real data: <b>reported cases and deaths, worldwide</b></span></button></div>`; Preview.route("title"); }
 ACT.missions = () => { App.sandbox = false; go("missions"); }; ACT.sandbox = () => { App.sandbox = true; go("setup"); };
 
 /* ---------- missions ---------- */
 function rMissions() { App.sandbox = false; const best = store.get("bl-best", {}), e = ENVS[App.env], M = MISSION[App.env], views = View3D.VIEWS[App.env], ob = e.objectives, risk = r => /very|^high/i.test(r) ? "coral" : /lower/i.test(r) ? "mint" : "";
-  $("#missions").innerHTML = head("title", "", "Choose your mission") + `<div class="grid mfill mgrid">
-   <div class="mlist">${Object.keys(ENVS).map(k => `<button class="mcard ${k === App.env ? "sel" : ""}" data-act="pickEnv" data-k="${k}"><img src="${IMG(MISSION[k].img[0])}" alt=""><span class="mt"><b>${ENVS[k].name}</b><span class="tags"><span class="pill ${risk(ENVS[k].risk)} tipd" data-tip="${HELP.risk}">${ENVS[k].risk}</span></span><small>${ENVS[k].days} days · ${ENVS[k].type === "jeep" ? "16 riders a load" : ENVS[k].pop + " people"}</small><small class="best">${best[k] ? "Best grade " + best[k] : "Not played yet"}</small></span></button>`).join("")}</div>
-   <div class="panel mdetail"><div class="row" style="align-items:flex-start"><div><div class="eyebrow">Mission ${M.n} · ${M.tag}</div><h2 style="font-size:40px;margin:4px 0 10px">${e.name}</h2></div><span class="sp"></span><div style="text-align:right"><div class="eyebrow" style="color:var(--mute)">Your best</div><div class="disp" style="font-size:26px;color:var(--acc)">${best[App.env] ? "Grade " + best[App.env] : "Not played"}</div></div></div>
-    <p class="mute mblurb" title="${(e.blurb + " " + M.story).replace(/"/g, "&quot;")}">${e.blurb} ${M.story}</p>
-    <div class="grid mviews" style="grid-template-columns:repeat(${views.length},1fr)">${views.map((v, i) => `<div class="vthumb ${i === 0 ? "sel" : ""}"><img src="${IMG(M.img[i])}" alt="${v.name}"><div>View ${i + 1} · ${v.name}<span class="sp"></span>${i === 0 ? `<span class="pill">Starts here</span>` : ""}</div></div>`).join("")}</div>
-    <div class="grid mmeters">${M.meters.map(m => `<div><div class="eyebrow" style="color:var(--mute)">${m[0]}</div><div class="disp mval" title="${m[1]}">${m[1]}</div><div class="meter"><i style="width:${m[2] * 100}%;background:${m[3]}"></i></div></div>`).join("")}</div>
-    <div class="row mfoot"><div class="mobj"><div class="row" style="gap:8px"><span style="color:var(--acc)">${ic("flag", 15)}</span>Fewer than ${ob.infected}% of people infected</div><div class="row" style="gap:8px"><span style="color:var(--acc)">${ic("flag", 15)}</span>${ob.deaths === 0 ? "Zero deaths" : "No more than " + ob.deaths + (ob.deaths === 1 ? " death" : " deaths")}</div><div class="row" style="gap:8px"><span style="color:var(--acc)">${ic("flag", 15)}</span>Keep public trust above ${ob.trust}%</div></div><span class="sp"></span><button class="btn go" data-go="setup" style="font-size:20px;padding:14px 26px">${ic("play")}Set up mission</button></div></div></div></div></div>`; }
+  const s = $("#missions"); s.classList.add("vM");
+  s.innerHTML = `<div class="stripe"></div><div id="mBg" style="background-image:url(${IMG(M.img[0])})"></div><div class="mshade"></div>
+   <div class="mtop"><button class="sq" data-go="title" aria-label="Back">${ic("back")}</button><h2>Choose your mission</h2><span class="sp"></span>${themeBtn()}</div>
+   <div class="minfo"><div class="eyebrow">Mission ${M.n} · ${M.tag}</div><h1>${e.name}</h1>
+    <div class="mrow"><span class="pill ${risk(e.risk)} tipd" data-tip="${HELP.risk}">${e.risk}</span><span class="best">Your best: <b>${best[App.env] ? "Grade " + best[App.env] : "Not played"}</b></span></div>
+    <p class="blurb">${e.blurb} ${M.story}</p>
+    <div class="meters">${M.meters.map(m => `<div><div class="eyebrow">${m[0]}</div><div class="v" title="${m[1]}">${m[1]}</div><div class="meter"><i style="width:${m[2] * 100}%;background:${m[3]}"></i></div></div>`).join("")}</div>
+    <div class="objs"><div>${ic("flag", 15)}Fewer than ${ob.infected}% of people infected</div><div>${ic("flag", 15)}${ob.deaths === 0 ? "Zero deaths" : "No more than " + ob.deaths + (ob.deaths === 1 ? " death" : " deaths")}</div><div>${ic("flag", 15)}Keep public trust above ${ob.trust}%</div></div>
+    <button class="btn go" data-go="setup" style="font-size:20px;padding:14px 26px">${ic("play")}Set up mission</button></div>
+   ${views[1] ? `<div class="vtwo"><img src="${IMG(M.img[1])}" alt="${views[1].name}"><div>View 2 · ${views[1].name}<small>Switch to it during the mission</small></div></div>` : ""}
+   <div class="places">${Object.keys(ENVS).map(k => `<button class="pcard ${k === App.env ? "sel" : ""}" data-act="pickEnv" data-k="${k}"><img src="${IMG(MISSION[k].img[0])}" alt=""><span class="mt"><span class="num">Mission ${MISSION[k].n}</span><b>${ENVS[k].name}</b><span class="pill ${risk(ENVS[k].risk)}">${ENVS[k].risk}</span><small>${ENVS[k].days} days · ${ENVS[k].type === "jeep" ? "16 riders a load" : ENVS[k].pop + " people"}${best[k] ? " · Grade " + best[k] : ""}</small></span></button>`).join("")}</div>`;
+  Preview.route("missions"); }
 ACT.pickEnv = t => { App.env = t.dataset.k; delete S.population; delete S.initial; delete S.stay; if (ENVS[App.env].type !== "walk") { S.guard = 0; S.walkMode = "life"; } App.sandbox ? rSetup() : rMissions(); };
 
 /* ---------- setup ---------- */
@@ -176,18 +182,17 @@ function setupChoices() { const e = ENVS[App.env], jeep = e.type === "jeep", v =
     on = measFor(App.env).filter(m => val(m.k) > 0).map(m => `${m.card} ${m.k === "guard" ? val(m.k) : pct(val(m.k))}`), n = App.runs || 1;
   return [v.name + (S.longRecovery ? " · longer recovery" : ""), `${jeep ? val("loads") + " loads a day" : val("population") + " people"} · ${prof}`, on.length ? on.join(", ") : "None yet", `${n} ${n === 1 ? "run" : "runs"} · ${App.dayLen} s a day${App.speed0 === 1 ? "" : " · " + App.speed0 + "×"}`]; }
 function setupSummary() { const el = $("#sSum"); if (!el) return; const sb = App.sandbox, ob = ENVS[App.env].objectives, ch = setupChoices(), fl = t => `<span>${ic("flag", 14)}${t}</span>`;
-  el.innerHTML = `<div class="spic" style="background-image:url(${IMG(MISSION[App.env].img[0])})"></div><div class="eyebrow" style="color:var(--mute)">${sb ? "Sandbox" : "Your mission"}</div><h3 style="margin:2px 0 6px">${ENVS[App.env].name}</h3>
+  el.innerHTML = `<div class="spic" style="background-image:url(${IMG(MISSION[App.env].img[0])})"><span class="pill white livep"><i class="ldot"></i>Live<b class="pvclock"></b></span></div><div class="eyebrow" style="color:var(--mute)">${sb ? "Sandbox" : "Your mission"}</div><h3 style="margin:2px 0 6px">${ENVS[App.env].name}</h3>
    ${sb ? `<p class="mute" style="font-size:12.5px;margin:0 0 12px">Free play: no objectives and no grade.</p>` : `<div class="sobj">${fl(`Fewer than ${ob.infected}% of people infected`)}${fl(ob.deaths === 0 ? "Zero deaths" : `No more than ${ob.deaths} ${ob.deaths === 1 ? "death" : "deaths"}`)}${fl(`Keep public trust above ${ob.trust}%`)}</div>`}
    <div class="eyebrow" style="color:var(--mute)">Your choices</div><dl class="schoice">${SSTEPS.map((s, i) => `<dt>${s.replace(/^(The|Your) /, "")}</dt><dd><span>${ch[i]}</span><a href="#setup" data-act="setStep" data-k="${i}">edit</a></dd>`).join("")}</dl>
-   <button class="btn go sstart" data-act="start">${ic("play")}${startLabel(sb)}</button><p class="mute" style="font-size:11.5px;margin:10px 0 0;text-align:center">${(App.runs || 1) > 1 ? "Every run keeps the measures set here." : "You can still change measures during the " + (sb ? "run." : "mission.")}</p>`; }
+   <button class="btn go sstart" data-act="start">${ic("play")}${startLabel(sb)}</button><p class="mute" style="font-size:11.5px;margin:10px 0 0;text-align:center">${(App.runs || 1) > 1 ? "Every run keeps the measures set here." : "You can still change measures during the " + (sb ? "run." : "mission.")}</p>`; if (App.screen === "setup") Preview.route("setup"); }
 ACT.setStep = (t, e) => { if (e) e.preventDefault(); App.sstep = +t.dataset.k; rSetup(); const p = $("#setup .page"); if (p) p.scrollTop = 0; };
 function rSetup() {
   const e = ENVS[App.env], pr = DATA.profile, sb = App.sandbox, who = MISSION[App.env].who, jeep = e.type === "jeep", walk = e.type === "walk", st = App.sstep || 0, sel = S.variant || "delta"; C.population.l = who[0].toUpperCase() + who.slice(1) + " in the community"; if (App.env === "hospital") C.population.l = "People in the hospital (staff included)";
   $("#setup").style.backgroundImage = `url(${IMG(MISSION[App.env].img[0])})`; const rt = S.routines !== false, tog = (k, on, a, b) => `<div class="seg" style="display:inline-flex;margin:2px 0 8px"><button class="${on ? "on" : ""}" data-act="setOpt" data-k="${k}" data-v="1">${a}</button><button class="${on ? "" : "on"}" data-act="setOpt" data-k="${k}" data-v="0">${b}</button></div>`;
   const ch = setupChoices(), hide = i => st === i ? "" : "hidden", v = VARIANTS[sel];
   $("#setup").innerHTML = head(sb ? "title" : "missions", sb ? "Sandbox lab · every setting unlocked" : `${e.name} · ${View3D.VIEWS[App.env][0].name}`, sb ? "Sandbox setup" : "Mission setup") +
-  (sb ? `<div class="tabs">${Object.keys(ENVS).map(k => `<button class="${k === App.env ? "on" : ""}" data-act="pickEnv" data-k="${k}">${ENVS[k].name}</button>`).join("")}</div>` : "") + `<div class="ssetup"><div class="smain">
-   <div class="ssteps">${SSTEPS.map((s, i) => `<button class="sstep ${i === st ? "on" : ""}" data-act="setStep" data-k="${i}"><span class="n">${i + 1}</span><span><b>${s}</b><small>${ch[i]}</small></span></button>`).join("")}</div>
+  (sb ? `<div class="tabs ptabs">${Object.keys(ENVS).map(k => `<button class="${k === App.env ? "on" : ""}" data-act="pickEnv" data-k="${k}"><img src="${IMG(MISSION[k].img[0])}" alt="">${ENVS[k].name}</button>`).join("")}</div>` : "") + `<div class="ssetup"><div class="stepcol"><div class="ssteps" style="--fill:${st / 3 * 75}%">${SSTEPS.map((s, i) => `<button class="sstep ${i === st ? "on" : i < st ? "done" : ""}" data-act="setStep" data-k="${i}"><span class="n">${i < st ? ic("check", 18) : i + 1}</span><span><b>${s}</b><small>${ch[i]}</small></span></button>`).join("")}</div></div><div class="smain">
    <div class="panel" id="sVirus" ${hide(0)}><h3 style="margin-bottom:12px">Which variant arrives?</h3>
     <div class="vgrid">${Object.keys(VARIANTS).map(k => variantCard(k, sel === k, S.tuned, "setVariant", true)).join("")}</div>
     <div class="row" style="font-size:13px;gap:8px;margin:12px 0 4px">Recovery ${tog("longRecovery", !!S.longRecovery, "Longer, more variable", "Standard")}</div>
@@ -305,3 +310,44 @@ const HELP = {
   swing: "Difference in infections between the −25% and the +25% runs, in percentage points. A bigger swing means the results depend more on this assumption.",
   risk: "A guide to how much this place's conditions favour spread (crowding, fresh air, contact time). It is only a label: it does not change the model or the objectives."
 };
+
+
+/* ---------- About us (pop-up from the landing page) ---------- */
+ACT.aboutUs = () => modal(mhead("About us") + `<div class="abm"><div class="abintro"><div class="eyebrow">The simulator</div><h3>Bantay Lungsod <span>"city watch"</span></h3>
+ <p>A 3D agent-based simulator of how COVID-19 spreads through the air in five public places: a city hall plaza, a public market, a jeepney, a university campus and a public hospital.</p>
+ <p>Every person walks, talks and breathes. Turn on masks, distancing, vaccination or isolation and see why the same rule protects people differently from place to place. It runs on real worldwide data and is built for learning and planning, not for forecasting.</p>
+ <div class="abchips"><span>CS 3110 Modelling and Simulation</span><span>5 public places</span><span>Real data from 163 regions</span></div></div>
+ <div class="abppl"><div class="abp"><img src="${IMG("team_elvie")}" alt="Elvie May P. Mara"><h4>Elvie May P. Mara</h4><div class="r">Co-developer and researcher</div></div>
+ <div class="abp b"><img src="${IMG("team_baberose")}" alt="Baberose I. Silmaro"><h4>Baberose I. Silmaro</h4><div class="r">Co-developer and researcher</div></div></div></div>`);
+
+/* ---------- live 3D previews on the landing page and the mission picker ----------
+   The one WebGL canvas (#stage) is lent to the preview box while those screens are open, then handed back to Play. */
+const Preview = (() => {
+  const WIN = { cityhall: [8, 11], market: [7, 11], jeepney: [17, 20], university: [12, 17], hospital: [9, 15] };
+  let cv = null, home = null, next = null, host = null, ref = null, sim = null, env = null, acc = 0, lt = 0, base = null, raf = 0, on = false, ro = null;
+  const api = { dirty: false };
+  const fresh = () => { const s = new Sim(makeParams({ env }), 7), w = WIN[env] || [9, 15]; let g = 0; while (s.t < w[0] && g++ < 40) s.step(); return s; };
+  function place() { if (!on || !ref || !ref.isConnected) return; const r = ref.getBoundingClientRect(), h = host.getBoundingClientRect(); if (!r.width) return; Object.assign(cv.style, { left: (r.left - h.left) + "px", top: (r.top - h.top) + "px", width: r.width + "px", height: r.height + "px" }); View3D.resize(); }
+  function clock() { const h = (sim.t + acc) % 24, hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return ` · ${((hh + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`; }
+  function tick(ts) { raf = requestAnimationFrame(tick); if (!on || !sim || !api.dirty) { lt = ts; return; } const dt = Math.min(.1, (ts - lt) / 1000); lt = ts; acc += dt * .22;
+    while (acc >= 1) { sim.step(); acc -= 1; if (sim.t % 24 >= WIN[env][1] || sim.finished()) { sim = fresh(); View3D.setSim(sim); } }
+    if (base) View3D.lookAt(base.tx + Math.sin(ts / 9000) * 6, base.tz + Math.cos(ts / 11000) * 3.5); View3D.render(acc);
+    const t = clock(); $$(".pvclock").forEach(e => e.textContent = t); }
+  api.attach = (hostEl, refEl, k) => {
+    if (!View3D.ok || !hostEl) return; cv = cv || $("#stage"); if (!home) { home = cv.parentNode; next = cv.nextSibling; }
+    host = hostEl; ref = refEl || hostEl; host.appendChild(cv); cv.classList.add("pv"); cv.classList.remove("show"); on = true; api.dirty = true;
+    if (env !== k || !sim) { env = k; sim = fresh(); acc = 0; View3D.load(env, sim); View3D.onCough = null; View3D.onSay = null; View3D.onBreach = null; View3D.selected = -1; View3D.opt.contacts = false; View3D.opt.tint = false; View3D.setGuards(0); base = View3D.camInfo(); }
+    place(); requestAnimationFrame(() => { place(); cv.classList.add("show"); });
+    if (ro) ro.disconnect(); ro = new ResizeObserver(place); ro.observe(ref);
+    if (!raf) { lt = performance.now(); raf = requestAnimationFrame(tick); } };
+  api.detach = () => { if (!on) return; on = false; if (ro) { ro.disconnect(); ro = null; } cancelAnimationFrame(raf); raf = 0; cv.classList.remove("pv", "show"); cv.removeAttribute("style"); home.insertBefore(cv, next); sim = null; env = null; View3D.resize(); };
+  api.route = name => { if (name === "title") api.attach($("#tShot"), null, "cityhall"); else if (name === "missions") api.attach($("#mBg"), null, App.env); else if (name === "setup") api.attach($("#sSum .spic"), null, App.env); else api.detach(); };
+  return api;
+})();
+
+/* faint drifting particles behind the landing menu (off when the system asks for reduced motion) */
+function drift() { const c = $("#title .tdrift"); if (!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return; const g = c.getContext("2d"), P = [], col = ["255,201,60", "76,201,240", "46,217,163", "255,107,107"];
+  const fit = () => { c.width = c.clientWidth; c.height = c.clientHeight; }; fit(); for (let i = 0; i < 26; i++) P.push({ x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 3, v: .004 + Math.random() * .01, c: col[i % 4], a: .15 + Math.random() * .2 });
+  let last = 0; const step = ts => { if (!c.isConnected) return; requestAnimationFrame(step); if (ts - last < 33) return; last = ts; if (c.width !== c.clientWidth) fit(); g.clearRect(0, 0, c.width, c.height);
+    for (const p of P) { p.y -= p.v * .05; if (p.y < -.05) { p.y = 1.05; p.x = Math.random(); } g.beginPath(); g.arc(p.x * c.width + Math.sin(ts / 3000 + p.r) * 8, p.y * c.height, p.r, 0, 7); g.fillStyle = `rgba(${p.c},${p.a})`; g.fill(); } };
+  requestAnimationFrame(step); }
